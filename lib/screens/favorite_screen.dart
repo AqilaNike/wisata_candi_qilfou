@@ -1,40 +1,41 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import 'package:wisata_candi/providers/favorite_provider.dart';
-import 'package:wisata_candi/data/candi_data.dart';
-import 'package:wisata_candi/widgets/item_card.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-class FavoriteScreen extends StatelessWidget {
-  const FavoriteScreen({super.key});
+class FavoriteProvider extends ChangeNotifier {
+  final Set<String> _favorites = {};
 
-  @override
-  Widget build(BuildContext context) {
-    final favoriteNames = context.watch<FavoriteProvider>().favorites;
+  Set<String> get favorites => _favorites;
+  int get count => _favorites.length;
 
-    final favoriteCandis = candiList
-        .where((candi) => favoriteNames.contains(candi.name))
-        .toList();
+  bool isFavorite(String candiName) => _favorites.contains(candiName);
 
-    return Scaffold(
-      body: favoriteCandis.isEmpty
-          ? const Center(
-              child: Text(
-                'Belum ada candi favorit',
-                style: TextStyle(fontSize: 16),
-              ),
-            )
-          : GridView.builder(
-              padding: const EdgeInsets.all(8),
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                crossAxisSpacing: 8,
-                mainAxisSpacing: 8,
-              ),
-              itemCount: favoriteCandis.length,
-              itemBuilder: (context, index) {
-                return ItemCard(candi: favoriteCandis[index]);
-              },
-            ),
-    );
+  // Muat favorit dari penyimpanan lokal (dipanggil saat sign in / app dibuka)
+  Future<void> load() async {
+    final prefs = await SharedPreferences.getInstance();
+    _favorites
+      ..clear()
+      ..addAll(prefs.getStringList('favorites') ?? []);
+    notifyListeners();
+  }
+
+  Future<void> _save() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList('favorites', _favorites.toList());
+  }
+
+  void toggle(String candiName) {
+    if (_favorites.contains(candiName)) {
+      _favorites.remove(candiName);
+    } else {
+      _favorites.add(candiName);
+    }
+    notifyListeners();
+    _save();
+  }
+
+  // Dipanggil saat sign out: kosongkan tampilan, data tetap tersimpan
+  void clearAll() {
+    _favorites.clear();
+    notifyListeners();
   }
 }
