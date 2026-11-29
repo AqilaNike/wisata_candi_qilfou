@@ -10,7 +10,6 @@ class AuthProvider extends ChangeNotifier {
   String get username => _username;
   String get fullName => _fullName;
 
-  // Dipanggil sekali saat aplikasi dibuka
   Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
     _isSignedIn = prefs.getBool('isSignedIn') ?? false;

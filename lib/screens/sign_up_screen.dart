@@ -16,7 +16,6 @@ class _SignUpScreenState extends State<SignUpScreen> {
   String _errorText = '';
   bool _obscurePassword = true;
 
-  // TODO: 1. Membuat metode _signUp
   Future<void> _signUp() async {
     final String name = _nameController.text.trim();
     final String username = _usernameController.text.trim();
@@ -36,7 +35,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
         !password.contains(RegExp(r'[!@#\$%^&*(),.?":{}|<>]'))) {
       setState(() {
         _errorText =
-            'Minimal 8 karakter, kombinasi [A-Z], [a-z], [0-9], [!@#\\\$%^&*(),.?":{}|<>]';
+            'Minimal 8 karakter, kombinasi huruf besar [A-Z], huruf kecil [a-z], angka [0-9], dan simbol seperti !@#\$%^&*';
       });
       return;
     }
@@ -45,7 +44,6 @@ class _SignUpScreenState extends State<SignUpScreen> {
       _errorText = '';
     });
 
-    // Simpan data pengguna ke SharedPreferences
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     await prefs.setString('fullname', name);
     await prefs.setString('username', username);
@@ -53,11 +51,9 @@ class _SignUpScreenState extends State<SignUpScreen> {
 
     if (!mounted) return;
 
-    // Setelah daftar, buka halaman Sign In
     Navigator.pushReplacementNamed(context, '/signin');
   }
 
-  // TODO: 2. Membuat metode dispose
   @override
   void dispose() {
     _nameController.dispose();
@@ -99,9 +95,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
                     obscureText: _obscurePassword,
                     decoration: InputDecoration(
                       labelText: 'Kata Sandi',
-                      // Pasang _errorText
                       errorText: _errorText.isNotEmpty ? _errorText : null,
-                      errorMaxLines: 3,
+                      errorMaxLines: 4,
                       border: const OutlineInputBorder(),
                       suffixIcon: IconButton(
                         onPressed: () {

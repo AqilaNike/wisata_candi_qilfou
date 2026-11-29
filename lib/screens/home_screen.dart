@@ -9,9 +9,7 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      // TODO: 1. Buat appBar
       appBar: AppBar(title: const Text('Wisata Candi')),
-      // TODO: 2. Pasang body menggunakan GridView.builder
       body: GridView.builder(
         gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
           crossAxisCount: 2,

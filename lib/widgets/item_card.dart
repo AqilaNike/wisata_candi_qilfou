@@ -3,14 +3,12 @@ import '../models/candi.dart';
 import '../screens/detail_screen.dart';
 
 class ItemCard extends StatelessWidget {
-  // TODO: 1. Deklarasikan variabel
   final Candi candi;
 
   const ItemCard({super.key, required this.candi});
 
   @override
   Widget build(BuildContext context) {
-    // TODO: 6. Routing ke DetailScreen
     return InkWell(
       onTap: () {
         Navigator.push(
@@ -20,7 +18,6 @@ class ItemCard extends StatelessWidget {
           ),
         );
       },
-      // TODO: 2. Tetapkan property Card
       child: Card(
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(15),
@@ -30,7 +27,6 @@ class ItemCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Gambar + TODO: 7. Hero animation
             Expanded(
               child: Hero(
                 tag: candi.imageAsset,
@@ -44,7 +40,6 @@ class ItemCard extends StatelessWidget {
                 ),
               ),
             ),
-            // Text pertama
             Padding(
               padding: const EdgeInsets.only(left: 16, top: 8),
               child: Text(
@@ -55,7 +50,6 @@ class ItemCard extends StatelessWidget {
                 ),
               ),
             ),
-            // Text kedua
             Padding(
               padding: const EdgeInsets.only(left: 16, bottom: 8),
               child: Text(

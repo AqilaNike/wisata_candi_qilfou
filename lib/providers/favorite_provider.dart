@@ -1,20 +1,27 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class FavoriteProvider extends ChangeNotifier {
   final Set<String> _favorites = {};
 
-  // Getter untuk mengambil Set nama-nama candi favorit
   Set<String> get favorites => _favorites;
-
-  // Getter jumlah favorit
   int get count => _favorites.length;
 
-  // Cek apakah candi sudah difavoritkan
-  bool isFavorite(String candiName) {
-    return _favorites.contains(candiName);
+  bool isFavorite(String candiName) => _favorites.contains(candiName);
+
+  Future<void> load() async {
+    final prefs = await SharedPreferences.getInstance();
+    _favorites
+      ..clear()
+      ..addAll(prefs.getStringList('favorites') ?? []);
+    notifyListeners();
   }
 
-  // Toggle tambah/hapus favorit
+  Future<void> _save() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList('favorites', _favorites.toList());
+  }
+
   void toggle(String candiName) {
     if (_favorites.contains(candiName)) {
       _favorites.remove(candiName);
@@ -22,9 +29,9 @@ class FavoriteProvider extends ChangeNotifier {
       _favorites.add(candiName);
     }
     notifyListeners();
+    _save();
   }
 
-  // Clear semua favorit saat sign out
   void clearAll() {
     _favorites.clear();
     notifyListeners();

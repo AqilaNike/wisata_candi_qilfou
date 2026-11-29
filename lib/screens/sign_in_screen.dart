@@ -46,7 +46,6 @@ class _SignInScreenState extends State<SignInScreen> {
 
     if (enteredUsername == savedUsername && enteredPassword == savedPassword) {
       if (!mounted) return;
-
       setState(() {
         _errorText = '';
       });
@@ -56,7 +55,6 @@ class _SignInScreenState extends State<SignInScreen> {
       await context.read<FavoriteProvider>().load();
       if (!mounted) return;
 
-      // Hapus semua halaman di tumpukan, kembali ke '/'
       Navigator.of(context).pushNamedAndRemoveUntil('/', (route) => false);
     } else {
       setState(() {
