@@ -1,10 +1,10 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../providers/auth_provider.dart';
 import '../providers/favorite_provider.dart';
+import '../utils/crypto_helper.dart';
 
 class SignInScreen extends StatefulWidget {
   const SignInScreen({super.key});
@@ -21,40 +21,43 @@ class _SignInScreenState extends State<SignInScreen> {
   bool _obscurePassword = true;
 
   Future<void> _signIn() async {
-    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    final String username = _usernameController.text.trim();
+    final String password = _passwordController.text.trim();
 
-    final String savedUsername = prefs.getString('username') ?? '';
-    final String savedPassword = prefs.getString('password') ?? '';
-    final String savedFullName = prefs.getString('fullname') ?? '';
-
-    final String enteredUsername = _usernameController.text.trim();
-    final String enteredPassword = _passwordController.text.trim();
-
-    if (enteredUsername.isEmpty || enteredPassword.isEmpty) {
+    if (username.isEmpty || password.isEmpty) {
       setState(() {
         _errorText = 'Nama pengguna dan kata sandi harus diisi';
       });
       return;
     }
 
-    if (savedUsername.isEmpty || savedPassword.isEmpty) {
+    // Ambil data dari SharedPreferences dan dekripsi
+    final data = await CryptoHelper.readUser();
+
+    if (data == null) {
       setState(() {
-        _errorText = 'Pengguna belum terdaftar. Silakan daftar terlebih dahulu';
+        _errorText =
+            'Akun belum terdaftar atau data tidak valid. Silakan daftar terlebih dahulu';
       });
       return;
     }
 
-    if (enteredUsername == savedUsername && enteredPassword == savedPassword) {
+    final decryptedUsername = data['username'];
+    final decryptedPassword = data['password'];
+    final decryptedName = data['fullname'] ?? '';
+
+    if (username == decryptedUsername && password == decryptedPassword) {
       if (!mounted) return;
       setState(() {
         _errorText = '';
       });
 
-      await context.read<AuthProvider>().signIn(savedUsername, savedFullName);
+      await context.read<AuthProvider>().signIn(username, decryptedName);
       if (!mounted) return;
       await context.read<FavoriteProvider>().load();
       if (!mounted) return;
 
+      // Hapus semua halaman di tumpukan, kembali ke '/'
       Navigator.of(context).pushNamedAndRemoveUntil('/', (route) => false);
     } else {
       setState(() {

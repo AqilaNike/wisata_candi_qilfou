@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import '../utils/crypto_helper.dart';
 
 class SignUpScreen extends StatefulWidget {
   const SignUpScreen({super.key});
@@ -21,13 +21,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
     final String username = _usernameController.text.trim();
     final String password = _passwordController.text.trim();
 
-    if (name.isEmpty || username.isEmpty) {
-      setState(() {
-        _errorText = 'Nama dan nama pengguna tidak boleh kosong';
-      });
-      return;
-    }
-
+    // Pemeriksaan password
     if (password.length < 8 ||
         !password.contains(RegExp(r'[A-Z]')) ||
         !password.contains(RegExp(r'[a-z]')) ||
@@ -40,18 +34,29 @@ class _SignUpScreenState extends State<SignUpScreen> {
       return;
     }
 
-    setState(() {
-      _errorText = '';
-    });
+    // Jika name, username, password tidak kosong, lakukan enkripsi
+    if (name.isNotEmpty && username.isNotEmpty && password.isNotEmpty) {
+      setState(() {
+        _errorText = '';
+      });
 
-    final SharedPreferences prefs = await SharedPreferences.getInstance();
-    await prefs.setString('fullname', name);
-    await prefs.setString('username', username);
-    await prefs.setString('password', password);
+      // Enkripsi dan simpan ke SharedPreferences
+      await CryptoHelper.saveUser(
+        name: name,
+        username: username,
+        password: password,
+      );
 
-    if (!mounted) return;
-
-    Navigator.pushReplacementNamed(context, '/signin');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Pendaftaran berhasil, silakan sign in')),
+      );
+      Navigator.pushReplacementNamed(context, '/signin');
+    } else {
+      setState(() {
+        _errorText = 'Nama, nama pengguna, dan kata sandi tidak boleh kosong';
+      });
+    }
   }
 
   @override

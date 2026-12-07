@@ -1,14 +1,126 @@
+import 'dart:io';
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
-import '../providers/favorite_provider.dart';
+
 import '../providers/auth_provider.dart';
+import '../providers/favorite_provider.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
 
-  Widget _row(BuildContext context, IconData icon, Color color, String label,
-      String value,
-      {Widget? trailing}) {
+  // Pilihan sumber gambar: Gallery atau Camera
+  void _showPicker(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      builder: (sheetContext) {
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const ListTile(
+                title: Text(
+                  'Image Source',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+              ),
+              ListTile(
+                leading: const Icon(Icons.photo_library),
+                title: const Text('Gallery'),
+                onTap: () {
+                  Navigator.of(sheetContext).pop();
+                  _getImage(context, ImageSource.gallery);
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.photo_camera),
+                title: const Text('Camera'),
+                onTap: () {
+                  Navigator.of(sheetContext).pop();
+                  _getImage(context, ImageSource.camera);
+                },
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  // Ambil gambar lalu simpan path-nya (profile_image_path)
+  Future<void> _getImage(BuildContext context, ImageSource source) async {
+    final auth = context.read<AuthProvider>();
+    final picker = ImagePicker();
+
+    try {
+      final XFile? picked = await picker.pickImage(source: source);
+      if (picked != null) {
+        await auth.setProfileImage(picked.path);
+      }
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Gagal mengambil gambar')),
+      );
+    }
+  }
+
+  // Ubah nama lengkap (dienkripsi sebelum disimpan)
+  Future<void> _editFullName(BuildContext context, String current) async {
+    final controller = TextEditingController(text: current);
+
+    final newName = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Ubah Nama'),
+          content: TextField(
+            controller: controller,
+            autofocus: true,
+            decoration: const InputDecoration(
+              labelText: 'Nama lengkap',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Batal'),
+            ),
+            TextButton(
+              onPressed: () =>
+                  Navigator.pop(dialogContext, controller.text.trim()),
+              child: const Text('Simpan'),
+            ),
+          ],
+        );
+      },
+    );
+    controller.dispose();
+
+    if (newName != null && newName.isNotEmpty && context.mounted) {
+      await context.read<AuthProvider>().updateFullName(newName);
+    }
+  }
+
+  // Gambar profil: dari file (mobile) atau URL (web)
+  ImageProvider _avatarImage(String path) {
+    if (path.isEmpty) {
+      return const AssetImage('images/placeholder_image.png');
+    }
+    return kIsWeb ? NetworkImage(path) : FileImage(File(path));
+  }
+
+  Widget _row(
+    BuildContext context,
+    IconData icon,
+    Color color,
+    String label,
+    String value, {
+    Widget? trailing,
+  }) {
     return Column(
       children: [
         Row(
@@ -74,19 +186,24 @@ class ProfileScreen extends StatelessWidget {
                             ),
                             shape: BoxShape.circle,
                           ),
-                          child: const CircleAvatar(
+                          child: CircleAvatar(
                             radius: 50,
-                            backgroundImage: AssetImage(
-                              'images/placeholder_image.png',
+                            backgroundColor: Colors.deepPurple[50],
+                            backgroundImage: _avatarImage(
+                              auth.isSignedIn ? auth.profileImagePath : '',
                             ),
+                            onBackgroundImageError: (error, stackTrace) {},
                           ),
                         ),
                         if (auth.isSignedIn)
                           IconButton(
-                            onPressed: () {},
+                            onPressed: () => _showPicker(context),
                             icon: Icon(
                               Icons.camera_alt,
                               color: Colors.deepPurple[50],
+                            ),
+                            style: IconButton.styleFrom(
+                              backgroundColor: Colors.deepPurple,
                             ),
                           ),
                       ],
@@ -107,7 +224,12 @@ class ProfileScreen extends StatelessWidget {
                   Colors.blue,
                   'Nama',
                   auth.isSignedIn ? auth.fullName : '',
-                  trailing: auth.isSignedIn ? const Icon(Icons.edit) : null,
+                  trailing: auth.isSignedIn
+                      ? IconButton(
+                          onPressed: () => _editFullName(context, auth.fullName),
+                          icon: const Icon(Icons.edit),
+                        )
+                      : null,
                 ),
                 _row(
                   context,
